@@ -1,5 +1,5 @@
 // 
-//    Идентификаторы и описатели ячеек nvram
+//    NVRAM cell identifiers and descriptors
 //
 #include <stdint.h>
 #include "nvid.h"
@@ -8,7 +8,7 @@ struct nvdesc nvid[];
 char dempty[]="";
 
 //*****************************************************
-//*  Поиск описателя по номеру ячейки
+//*  Look up a descriptor by cell number
 //*****************************************************
 char* find_desc(int item) {
 
@@ -21,7 +21,7 @@ return dempty;
 }
 
 //*****************************************************
-//*  База данных описателей ячеек 
+//*  Cell descriptor database 
 //*****************************************************
   
 struct nvdesc nvid[] = {
@@ -31,7 +31,7 @@ struct nvdesc nvid[] = {
 {    3,"en_NV_Ttl_ID",0},
 {    4,"NV_ID_DRV_RESUME_FLAG",0},
 {    5,"NV_ID_MSP_CALIBRATED_TIME",0},
-{    6,"NV_ID_MSP_SERIAL_NUMBER","Серийный номер"},
+{    6,"NV_ID_MSP_SERIAL_NUMBER","Serial number"},
 {    7,"NV_ID_DRV_LED_CONTROL",0},
 {    8,"NV_ID_MSP_LOGFILE_MAX_SIZE",0},
 {    9,"NV_ID_MSP_WATCHDOG_FLAG",0},

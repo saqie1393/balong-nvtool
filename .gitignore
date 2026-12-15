@@ -1,5 +1,15 @@
-balong-nvtool
-nvdload-combine
-nvdload-split
-
+# Build artifacts
 *.o
+buildno.h
+balong-nvtool
+nvdload-split
+nvdload-combine
+dist/
+dist-arm/
+
+# MSVC
+winbuild/Debug/
+winbuild/x64/
+winbuild/**/Debug/
+winbuild/**/x64/
+*.user

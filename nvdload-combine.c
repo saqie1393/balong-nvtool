@@ -1,5 +1,5 @@
 // 
-//   Утилита для сборки раздела прошивки nvdload из компонентов nvimg и xml
+//   Utility to assemble the nvdload firmware partition from the nvimg and xml components
 //  
 //
 #include <stdio.h>
@@ -12,15 +12,15 @@
 #include "printf.h"
 #endif
 
-void main(int argc, char* argv[]) {
+int main(int argc, char* argv[]) {
 
 FILE* in;  
 FILE* out;
 
 uint32_t cs=0;
 
-char* bufimg; // буфер под NVIMG
-char* bufxml; // буфер под XML
+char* bufimg; // buffer for NVIMG
+char* bufxml; // buffer for XML
 
 struct {
   uint32_t sig1;
@@ -34,14 +34,14 @@ struct {
 
 
 if (argc != 3) {
-  printf("\n! Не указаны имена файлов для объединения\n\
-Формат командной строки:\n\n\
+  printf("\n! No input file names specified for combining\n\
+Command-line format:\n\n\
   %s nvimg-file xml-file\n\n\
-Выходной файл - nvdload.nvd\n\n",argv[0]);
+Output file - nvdload.nvd\n\n",argv[0]);
   exit(0);
 }
 
-// заполняем заголовок
+// fill in the header
 #ifndef WIN32
 bzero(&hdr,sizeof(hdr));
 #else
@@ -51,10 +51,10 @@ hdr.sig1 = 0x766e;
 hdr.sig2 = 0x766e;
 
 
-// читаем раздел NVIMG
+// read the NVIMG partition
 in=fopen(argv[1],"rb");
 if (in == 0) {
-  printf("\n Ошибка открытия NVIMG-файла %s\n",argv[1]);
+  printf("\n Error opening NVIMG file %s\n",argv[1]);
   exit(0);
 }
 
@@ -65,10 +65,10 @@ bufimg=malloc(hdr.len1);
 fread(bufimg,1,hdr.len1,in);
 fclose(in);
 
-// читаем раздел XML
+// read the XML partition
 in=fopen(argv[2],"rb");
 if (in == 0) {
-  printf("\n Ошибка открытия XML-файла %s\n",argv[1]);
+  printf("\n Error opening XML file %s\n",argv[1]);
   exit(0);
 }
 
@@ -79,15 +79,15 @@ bufxml=malloc(hdr.len2);
 fread(bufxml,1,hdr.len2,in);
 fclose(in);
 
-// вычисляем позиции компонентов
+// compute the component positions
 hdr.start1=0x54;
 hdr.start2=hdr.start1+hdr.len1;
 
-// записываем компоненты
+// write the components
 out=fopen("nvdload.nvd","wb");
 fwrite(&hdr,1,0x54,out);
 
-printf("\n Тип    старт    размер\n--------------------------");
+printf("\n Type    start    size \n--------------------------");
 
 printf("\nNVIMG  %08x  %08x",hdr.start1,hdr.len1);
 fwrite(bufimg,1,hdr.len1,out);
@@ -95,7 +95,7 @@ fwrite(bufimg,1,hdr.len1,out);
 printf("\nXML    %08x  %08x",hdr.start2,hdr.len2);
 fwrite(bufxml,1,hdr.len2,out);
 
-// хвост файла
+// file tail
 fwrite(&cs,1,4,out);
 
 printf("\n");  
