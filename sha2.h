@@ -38,7 +38,24 @@
 #define _SHA2_H
 
 #ifndef WIN32
+#if defined(__has_include)
+#if __has_include(<sys/cdefs.h>)
 #include <sys/cdefs.h>
+#endif
+#else
+#include <sys/cdefs.h>
+#endif
+#endif
+/* Some C libraries (e.g. musl) do not provide <sys/cdefs.h>; define the
+   declaration markers ourselves if they are still missing. */
+#ifndef __BEGIN_DECLS
+#ifdef __cplusplus
+#define __BEGIN_DECLS extern "C" {
+#define __END_DECLS }
+#else
+#define __BEGIN_DECLS
+#define __END_DECLS
+#endif
 #endif
 #include <sys/types.h>
 

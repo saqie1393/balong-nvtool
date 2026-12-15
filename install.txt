@@ -1,2 +1,2 @@
-Перед сборкой программы следует установить в систему библиотеку поддержки криптографии libmd. В debian-совместимых системах
-эта библиотека ставится из пакета libmd-dev.
+Before building the program you must install the libmd cryptography support library. On Debian-compatible systems
+this library is provided by the libmd-dev package.

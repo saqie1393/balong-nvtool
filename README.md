@@ -2,14 +2,14 @@
 
 ## Russian
 
-Утилита для обработки образов NVRAM устройств на чипсете Hisilicon Balong.
+A utility for processing NVRAM images of devices based on the Hisilicon Balong chipset.
 
-Данная утилита позволяет производить различные операции с образами NVRAM. В качестве образа можно использовать как файл с рабочей копией NVRAM (nv.bin), так и образы разделов NVRAM (nvdload, nvdefault, nvbacklte). Образ раздела nvimg для этих целей не подходит — это файловый раздел, из него надо предварительно извлечь файл nv.bin. Обычно внутри устройства рабочая копия nvram лежит в `/mnvm2:0/nv.bin`.
+This utility can perform various operations on NVRAM images. As an image you can use either a file holding the working copy of the NVRAM (nv.bin) or NVRAM partition images (nvdload, nvdefault, nvbacklte). The nvimg partition image is not suitable for this purpose — it is a filesystem partition, from which the nv.bin file must first be extracted. Inside the device the working copy of the nvram is usually located at `/mnvm2:0/nv.bin`.
 
-Утилита позволяет просматривать карту образа, извлекать из него отдельные или вся ячейки и компонентные файлы. Можно отредактировать любую ячейку на месте (в hex или символьном формате), можно загрузить образ ячейки из внешнего файла. Программа имеет в себе базу фирменных имен всех известных ячеек.  
-Также программа умеет производить подбор OEM и SIMLOCK-кодов v4, соответствующих данному образу nvram.
+The utility can show the image map and extract individual or all cells and component files from it. Any cell can be edited in place (in hex or text form), or a cell image can be loaded from an external file. The program has a built-in database of the vendor names of all known cells.  
+The program can also brute-force the v4 OEM and SIMLOCK codes matching the given nvram image.
 
-В каталоге `modem-bin` лежат образы утилиты, предназначенные для работы внутри модема (под упралением работающего в модеме линукса). Эта версия утилиты может напрямую редактировать рабочую копию nvram (nv.bin) с корректным пересчетом контрольных сумм.
+The `modem-bin` directory holds builds of the utility meant to run inside the modem (under the Linux running on the modem). This version of the utility can directly edit the working copy of the nvram (nv.bin) with correct checksum recalculation.
 
 ## English
 

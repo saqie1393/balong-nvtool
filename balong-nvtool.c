@@ -18,7 +18,7 @@
 #include "nvid.h"
 #include "nvcrc.h"
 
-// Файл с открытым образом nvram
+// File with the open nvram image
 FILE* nvf=0;
 
 int mflag=-1;
@@ -30,11 +30,11 @@ int aflag=-1;
 int aoff=0;
 char adata[128];
 
-// Смещение до поля CRC в файле
+// Offset to the CRC field in the file
 uint32_t crcoff;
 
 #ifdef MODEM 
-// флаг прямой работы с nvram-файлом вместо интерфейса ядра
+// flag: work directly with the nvram file instead of via the kernel interface
 int32_t kernelflag=0;
 int ecall(char* name);
 #endif
@@ -43,18 +43,18 @@ int test_crc();
 void recalc_crc();
 
 //****************************************************************
-//* Проверка допустимости работы с CRC
+//* Check whether CRC operations are allowed
 //****************************************************************
 void check_crcmode() {
   
 if (crcmode == -1) {
-  printf("\n Неподдерживаемый тип CRC - nvram доступна только для чтения\n");
+  printf("\n Unsupported CRC type - nvram is read-only\n");
   exit(0);
 }
 }
 
 //****************************************************************
-//*   Разбор параметров ключа -m
+//*   Parse the -m option arguments
 //****************************************************************
 void parse_mflag(char* arg) {
   
@@ -63,23 +63,23 @@ char* sptr, *offptr;
 int endflag=0;
 
 if (strlen(arg)>1024) {
-    printf("\nСлишком длинный аргумент ключа -m\n");
+    printf("\nThe -m option argument is too long\n");
     exit(0);
 }    
 strcpy(buf,arg);
 
-// проверяем на наличие байта +
+// check for a + sign
 sptr=strchr(buf,'+');
 
 if (sptr != 0) {
-  // есть смещение
+  // offset is present
   offptr=sptr+1;
   *sptr=0;
   sscanf(buf,"%i",&mflag);
-  // ищем первое двоеточие
+  // find the first colon
   sptr=strchr(sptr+1,':');
   if (sptr == 0) {
-    printf("\n - в ключе -m не указано ни одного замещающего байта\n");
+    printf("\n - the -m option has no replacement bytes\n");
     exit(1);
   }
   *sptr=0;
@@ -87,25 +87,25 @@ if (sptr != 0) {
 }
 
 else {
-  // нет смещения
-  // ищем первое двоеточие
+  // no offset
+  // find the first colon
   sptr=strchr(buf,':');
   if (sptr == 0) {
-    printf("\n - в ключе -m не указано ни одного замещающего байта\n");
+    printf("\n - the -m option has no replacement bytes\n");
     exit(1);
   }
   *sptr=0;
   sscanf(buf,"%i",&mflag);
 }
-sptr++; // на первый байт;
+sptr++; // to the first byte;
 do {
   offptr=sptr;
-  sptr=strchr(sptr,':'); // ищем очередное двоеточие
+  sptr=strchr(sptr,':'); // find the next colon
   if (sptr != 0) *sptr=0;
   else endflag=1;
   sscanf(offptr,"%x",&mdata[midx]);
   if (mdata[midx] > 0xff) {
-    printf("\n Ошибочный байт 0х%x в ключе -m",mdata[midx]);
+    printf("\n Invalid byte 0x%x in the -m option",mdata[midx]);
     exit(1);
   }
   midx++;
@@ -115,7 +115,7 @@ do {
 
 
 //****************************************************************
-//*   Разбор параметров ключа -a
+//*   Parse the -a option arguments
 //****************************************************************
 void parse_aflag(char* arg) {
   
@@ -123,23 +123,23 @@ char buf[1024];
 char* sptr, *offptr;
 
 if (strlen(arg)>1024) {
-    printf("\nСлишком длинный аргумент ключа -a\n");
+    printf("\nThe -a option argument is too long\n");
     exit(0);
 }    
 strcpy(buf,arg);
 
-// проверяем на наличие байта +
+// check for a + sign
 sptr=strchr(buf,'+');
 
 if (sptr != 0) {
-  // есть смещение
+  // offset is present
   offptr=sptr+1;
   *sptr=0;
   sscanf(buf,"%i",&aflag);
-  // ищем первое двоеточие
+  // find the first colon
   sptr=strchr(sptr+1,':');
   if (sptr == 0) {
-    printf("\n - в ключе -a не указано ни одного замещающего байта\n");
+    printf("\n - the -a option has no replacement bytes\n");
     exit(1);
   }
   *sptr=0;
@@ -147,60 +147,60 @@ if (sptr != 0) {
 }
 
 else {
-  // нет смещения
-  // ищем первое двоеточие
+  // no offset
+  // find the first colon
   sptr=strchr(buf,':');
   if (sptr == 0) {
-    printf("\n - в ключе -a не указано ни одного замещающего байта\n");
+    printf("\n - the -a option has no replacement bytes\n");
     exit(1);
   }
   *sptr=0;
   sscanf(buf,"%i",&aflag);
 }
-sptr++; // на первый байт;
+sptr++; // to the first byte;
 strncpy(adata,sptr,128);
 }
 
 //****************************************************************
-//*  Печать заголовка утилиты
+//*  Print the utility banner
 //****************************************************************
 void utilheader() {
   
-printf("\n Утилита для редактирования образов NVRAM устройств на чипсете\n"
+printf("\n Utility for editing NVRAM images of devices on the chipset\n"
        " Hisilicon Balong, V1.0.%i (c) forth32, 2016, GNU GPLv3",BUILDNO);
 #ifdef WIN32
-printf("\n Порт для Windows 32bit (c) rust3028, 2017");
+printf("\n Windows 32-bit port (c) rust3028, 2017");
 #endif
 printf("\n-------------------------------------------------------------------\n");
 }
 
 
 //****************************************************************
-//* Печать help-блока
+//* Print the help block
 //****************************************************************
 void utilhelp(char* utilname) {
  
 utilheader();  
-printf("\n Формат командной строки:\n\n\
-%s [ключи] <имя файла-образа NVRAM>\n\n\
- Допустимы следующие ключи:\n\n\
--l       - вывести карту образа NVRAM\n\
--u       - печать уникальных идентификаторов и настроек\n\
--e       - извлечь все ячейки \n\
--x item  - извлечь в файл ячейку item\n\
--d item  - вывести дамп ячейки item (d* - все ячейки)\n\
--r item:file - заменить ячейку item на содержимое файла file\n\n\
--m item[+off]:nn[:nn...] - заменить байты в item на байты, указанные в команде\n\
--a item[+off]:text - записать текстовую строку в item\n\
-        *  если +off не указан - замена начинается с нулевого байта. Смещение задается в hex\n\n\
--i imei    записать новый IMEI\n\
--s serial- записать новый серийный номер\n\
--c       - извлечь все компонентные файлы \n\
--k n     - извлечь все ячейки, относящиеся к компоненте n, в каталог COMPn\n\
--w dir   - импортировать содержимое ячеек из файлов каталога dir/\n\
--b oem|simlock|all - произвести подбор OEM, SIMLOCK или обоих кодов\n"
+printf("\n Command-line format:\n\n\
+%s [options] <NVRAM image file name>\n\n\
+ The following options are supported:\n\n\
+-l       - print the NVRAM image map\n\
+-u       - print unique identifiers and settings\n\
+-e       - extract all cells \n\
+-x item  - extract cell item to a file\n\
+-d item  - dump cell item (d* - all cells)\n\
+-r item:file - replace cell item with the contents of file\n\n\
+-m item[+off]:nn[:nn...] - replace bytes in item with the bytes given in the command\n\
+-a item[+off]:text - write a text string into item\n\
+        *  if +off is omitted, replacement starts at byte zero. Offset is given in hex\n\n\
+-i imei    write a new IMEI\n\
+-s serial- write a new serial number\n\
+-c       - extract all component files \n\
+-k n     - extract all cells belonging to component n into the COMPn directory\n\
+-w dir   - import cell contents from the files in directory dir/\n\
+-b oem|simlock|all - brute-force the OEM, SIMLOCK or both codes\n"
 #ifdef MODEM
-"-f      - перезагрузить измененную nvram в память модема\n"
+"-f      - reload the modified nvram into the modem's memory\n"
 #endif
 "\n",utilname);
 }
@@ -208,7 +208,7 @@ printf("\n Формат командной строки:\n\n\
 
 //@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
        
-void main(int argc,char* argv[]) {
+int main(int argc,char* argv[]) {
 
 int i;
 int opt;
@@ -240,12 +240,12 @@ while ((opt = getopt(argc, argv, "hlucex:d:r:m:b:i:s:a:k:w:f")) != -1) {
   switch (opt) {
    case 'h': 
     utilhelp(argv[0]);
-    return;
+    return 0;
 
    case 'f':
 #ifndef MODEM
-     printf("\n На данной платформе ключ -f недопустим\n");
-     return;
+     printf("\n The -f option is not allowed on this platform\n");
+     return 0;
 #else
      kernelflag=1;
      break;
@@ -269,8 +269,8 @@ while ((opt = getopt(argc, argv, "hlucex:d:r:m:b:i:s:a:k:w:f")) != -1) {
 	  break;
 
        default:  
-	  printf("\n - неправильное значение ключа -b\n");
-          return;
+	  printf("\n - invalid value for the -b option\n");
+          return 0;
      }
      break;
     
@@ -323,8 +323,8 @@ while ((opt = getopt(argc, argv, "hlucex:d:r:m:b:i:s:a:k:w:f")) != -1) {
      strcpy(buf,optarg);
      sptr=strchr(buf,':');
      if (sptr == 0) {
-       printf("\n - Не указано имя файла в ключе -r\n");
-       return;
+       printf("\n - No file name given in the -r option\n");
+       return 0;
      }
      *sptr=0;
      sscanf(buf,"%i",&rflag);
@@ -341,15 +341,15 @@ while ((opt = getopt(argc, argv, "hlucex:d:r:m:b:i:s:a:k:w:f")) != -1) {
      
    case '?':
    case ':':  
-     return;
+     return 0;
   }
 }  
 
 
 if (optind>=argc) {
 #ifndef MODEM    
-    printf("\n - Не файл образа nvram, для подсказки используйте ключ -h\n");
-    return;
+    printf("\n - Not an nvram image file; use the -h option for help\n");
+    return 0;
 #else
     strcpy(nvfilename,"/mnvm2:0/nv.bin");
 #endif    
@@ -357,36 +357,36 @@ if (optind>=argc) {
 else {
     strcpy(nvfilename,argv[optind]);
 #ifdef MODEM
-    // при работе внутри модема, автоматически устанавливаем флаг прямого доступа при указании входного файла
+    // when running inside the modem, automatically set the direct-access flag when an input file is given
     if (kernelflag==1) {
-        printf("\n Ключ -f неприменим к явному указанию имени файла");
+        printf("\n The -f option cannot be used with an explicit file name");
         kernelflag=0;
     }    
 #endif
 }
 
 
-//------------ Разбор nv-файла и выделение из него управлющих структур -----------------------
+//------------ Parse the nv file and extract its control structures -----------------------
 
-// открываем образ nvram
+// open the nvram image
 nvf=fopen(nvfilename,"r+b");
 if (nvf == 0) {
-  printf("\n Файл %s не найден\n",argv[optind]);
-  return;
+  printf("\n File %s not found\n",argv[optind]);
+  return 0;
 }
 
-// читаем заголовок образа
+// read the image header
 res=fread(&nvhd,1,sizeof(nvhd),nvf);
 if (res != sizeof(nvhd)) {
-  printf("\n - Ошибка чтения файла %s\n",argv[optind]);
-  return;
+  printf("\n - Error reading file %s\n",argv[optind]);
+  return 0;
 }
 if (nvhd.magicnum != FILE_MAGIC_NUM) {
-  printf("\n - Файл %s не является образом NVRAM\n",argv[optind]);
-  return;
+  printf("\n - File %s is not an NVRAM image\n",argv[optind]);
+  return 0;
 }
 
-// Определяем тип CRC
+// Determine the CRC type
 switch (nvhd.crcflag) {
   case 0:
     crcmode=0;
@@ -410,162 +410,162 @@ switch (nvhd.crcflag) {
 
 }
 
-//----- Читаем каталог файлов
+//----- Read the file directory
 
 fseek(nvf,nvhd.file_offset,SEEK_SET);
 pos=nvhd.ctrl_size;
 
 for(i=0;i<nvhd.file_num;i++) {
- // вынимаем имеющуюся в файле информацию 
+ // extract the information present in the file 
  fread(&flist[i],1,36,nvf);
- // вычисляем смещение до данных файла
+ // compute the offset to the file data
  flist[i].offset=pos;
  pos+=flist[i].size;
 }
 
-// получаем смещение до поля CRC
+// get the offset to the CRC field
 crcoff=pos;
 
-//----- Читаем каталог ячеек
+//----- Read the cell directory
 fseek(nvf,nvhd.item_offset,SEEK_SET);
 itemlist=malloc(nvhd.item_size);
 fread(itemlist,1,nvhd.item_size,nvf);
 
-// вывод карт и параметров
+// print maps and parameters
 if (lflag) {
   utilheader();
   print_hd_info();
   print_filelist();
   print_itemlist();
-  return;
+  return 0;
 }  
 
-// Вывод уникальных параметров
+// Print unique parameters
 if (uflag) {
   print_data();
-  return;
+  return 0;
 }  
 
-// извлечение файлов и ячеек
+// extract files and cells
 if (cflag) extract_files();
 if (eflag) extract_all_item();
 if (kflag != -1) extract_comp_items(kflag);
 if (xflag != -1) {
-  printf("\n Извлекается ячейка %i\n",xflag);
+  printf("\n Extracting cell %i\n",xflag);
   item_to_file(xflag,"");
 }  
 
-// Просмотр дампа ячеек
+// View cell dumps
 if (dflag != -1) {
-  if (dflag != -2) dump_item(dflag); // одна ячейка
+  if (dflag != -2) dump_item(dflag); // a single cell
   else 
-  // все ячейки
+  // all cells
      for(i=0;i<nvhd.item_count;i++)  dump_item(itemlist[i].id);
 }
 
-// Массовый импорт ячеек (ключ -w)
+// Bulk cell import (the -w option)
 if (strlen(wflag) != 0) {
 check_crcmode();
 mass_import(wflag);
 }
 
-// Замена ячеек
+// Replace cells
 if (rflag != -1) {
   check_crcmode();
   len=itemlen(rflag);
   if (len == -1) {
-    printf("\n - Ячейка %i не найдена\n",rflag);
-    return;
+    printf("\n - Cell %i not found\n",rflag);
+    return 0;
   }  
   in=fopen(rfilename,"rb");
   if (in == 0) {
-    printf("\n - Ошибка открытия файла %s\n",rfilename);
-    return;
+    printf("\n - Error opening file %s\n",rfilename);
+    return 0;
   }
   fseek(in,0,SEEK_END);
   if (ftell(in) != len) {
-    printf("\n - Размер файла (%u) не соответствует размеру ячейки (%i)\n",(uint32_t)ftell(in),len);
-    return;
+    printf("\n - File size (%u) does not match the cell size (%i)\n",(uint32_t)ftell(in),len);
+    return 0;
   }
   fseek(in,0,SEEK_SET);
   fread(buf,1,len,in);
   save_item(rflag,buf);
-  printf("\n Ячейка %i успешно записана\n",rflag);
+  printf("\n Cell %i written successfully\n",rflag);
 }
 
-// прямое редактирование ячеек
+// direct cell editing
 if (mflag != -1) {
   check_crcmode();
   len=load_item(mflag,buf);
   if (len == -1) {
-    printf("\n - Ячейка %i не найдена\n",mflag);
-    return;
+    printf("\n - Cell %i not found\n",mflag);
+    return 0;
   }  
   if ((midx+moff) > len) {
-    printf("\n - превышена длина ячейки %i\n",mflag);
-    return;
+    printf("\n - cell length %i exceeded\n",mflag);
+    return 0;
   } 
   
   for(i=0;i<midx;i++) buf[moff+i]=mdata[i];
   save_item(mflag,buf);
-  printf("\n Ячейка %i отредактирована\n",mflag);
+  printf("\n Cell %i edited\n",mflag);
  
 }
 
-// Запись текстовых строк в ячейку
+// Write text strings into a cell
 if (aflag != -1) {
  check_crcmode();
  len=load_item(aflag,buf);
   if (len == -1) {
-    printf("\n - Ячейка %i не найдена\n",mflag);
-    return;
+    printf("\n - Cell %i not found\n",mflag);
+    return 0;
   }  
   if ((strlen(adata)+aoff) > len) {
-    printf("\n - превышена длина ячейки %i\n",mflag);
-    return;
+    printf("\n - cell length %i exceeded\n",mflag);
+    return 0;
   } 
   memcpy(buf+aoff,adata,strlen(adata));
   save_item(aflag,buf);
-  printf("\n Ячейка %i отредактирована\n",aflag);
+  printf("\n Cell %i edited\n",aflag);
 }  
 
-// подбор кодов блокировкии
+// brute-force the lock codes
 if (bflag) {
   if (nvhd.version>121) {
-    printf("\n Вычисление кодов на этой платформе не поддерживается");
+    printf("\n Code computation is not supported on this platform");
   }
   else {
    utilheader();
    switch (bflag) {
     case 1:
       brute(1);
-      return;
+      return 0;
       
     case 2:
       brute(2);
-      return;
+      return 0;
       
     case 3:
       brute(1);
       brute(2);
-      return;
+      return 0;
   }
  } 
 }
 
-// запись IMEI
+// write IMEI
 if (iflag) {
   check_crcmode();
   write_imei(imei);
 }
 
-// запись серийника
+// write serial number
 if (sflag) {
   check_crcmode();
   write_serial(serial);
 }
 
-// перевычисление массива КС
+// recompute the checksum array
 if (crcmode != -1) recalc_crc();
 fclose(nvf);
 

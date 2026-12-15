@@ -21,23 +21,23 @@
 #include "nvcrc.h"
 #include "sha2.h"
 
-// Максимально допустимый размер ячеек
+// Maximum allowed cell size
 #define max_item_len 10000
 
-// Хранилище заголовка файла
+// File header storage
 struct nvfile_header nvhd;
-// Каталог файлов
+// File directory
 struct nv_file flist[100];
-// каталог ячеек
+// cell directory
 struct nv_item* itemlist;
 
 #ifdef MODEM 
-// флаг прямой работы с nvram-файлом вместо интерфейса ядра
+// flag: work directly with the nvram file instead of via the kernel interface
 extern int32_t kernelflag;
 #endif
 
 //******************************************************
-// Получение смещения до начала файла по номеру файла
+// Get the offset to the start of a file by file number
 //******************************************************
 uint32_t fileoff(int fid) {
 
@@ -45,12 +45,12 @@ int i;
 for (i=0;i<nvhd.file_num;i++) {
   if (flist[i].id == fid) return flist[i].offset;
 }
-printf("\n - Ошибка структуры файла - компоненты #%i не существует\n",fid);
+printf("\n - File structure error - component #%i does not exist\n",fid);
 exit(1);
 }
 
 //******************************************************
-// Получение индкса по номеру файла
+// Get the index by file number
 //******************************************************
 int32_t fileidx(int fid) {
 
@@ -64,7 +64,7 @@ return -1;
 
 
 //******************************************************
-// Получение смещения до начала ячейки по ее индексу
+// Get the offset to the start of a cell by its index
 //******************************************************
 uint32_t itemoff_idx(int idx) {
 
@@ -73,8 +73,8 @@ return itemlist[idx].off+fileoff(itemlist[idx].file_id);
 
 
 //******************************************************
-//* Получение индекса ячейки по ее id
-//*  возврат -1 - ячейка не найдена
+//* Get a cell index by its id
+//*  returns -1 if the cell is not found
 //******************************************************
 int32_t itemidx(int item) {
   
@@ -87,7 +87,7 @@ return -1;
 }
 
 //******************************************************
-// Получение смещения до начала ячейки по ее номеру
+// Get the offset to the start of a cell by its number
 //******************************************************
 int32_t itemoff (int item) {
 
@@ -97,7 +97,7 @@ return itemoff_idx(idx);
 }
 
 //******************************************************
-// Получение размера ячейки по ее номеру
+// Get the size of a cell by its number
 //******************************************************
 int32_t itemlen (int item) {
 
@@ -108,7 +108,7 @@ return itemlist[idx].len;
 
   
 //***********************
-//* Дамп области памяти *
+//* Memory region dump *
 //***********************
 
 void fdump(char buffer[],unsigned int len,unsigned int base, FILE* dump) {
@@ -135,33 +135,33 @@ for (i=0;i<len;i+=16) {
 }
 
 //**********************************************
-//* Вывод информации из заголовка 
+//* Print information from the header 
 //**********************************************
 void print_hd_info() {
   
-printf("\n Версия файла NVRAM:       %i (0x%x)",nvhd.version,nvhd.version);
-printf("\n Номер модема:             %i",nvhd.modem_num);
-printf("\n Идентификатор устройства: %s",nvhd.product_version);
-printf("\n Тип CRC:                  ");
+printf("\n NVRAM file version:       %i (0x%x)",nvhd.version,nvhd.version);
+printf("\n Modem number:             %i",nvhd.modem_num);
+printf("\n Device identifier:        %s",nvhd.product_version);
+printf("\n CRC type:                 ");
 switch (crcmode) {
   case 0:
-    printf("Нет");
+    printf("None");
     break;
     
   case 1:
-    printf("Блочная, тип 1");
+    printf("Block, type 1");
     break;
     
   case 3:
-    printf("Блочная, тип 3");
+    printf("Block, type 3");
     break;
     
   case 2:
-    printf("Индивидуальная, тип 8");
+    printf("Per-cell, type 8");
     break;
     
   default:
-    printf("Неподдерживаемая в этой версии утилиты, тип %x",nvhd.crcflag);
+    printf("Unsupported in this version of the utility, type %x",nvhd.crcflag);
     break;
 }    
   
@@ -169,31 +169,31 @@ switch (crcmode) {
 
 
 //**********************************************
-//* Вывод списка компонентных файлов 
+//* Print the list of component files 
 //**********************************************
 void print_filelist() {
   
 int i;
 
-printf("\n\n --- Каталог файлов ----\n");
-printf("\n ID  позиция   размер  ---имя---\n--------------------------------------");
+printf("\n\n --- File directory ----\n");
+printf("\n ID  position  size    ---name---\n--------------------------------------");
 
 for(i=0;i<nvhd.file_num;i++) {
   printf("\n %2i  %08x  %6i  %s",flist[i].id,flist[i].offset,flist[i].size,flist[i].name);
 }  
   
-printf("\n * Всего файлов: %i\n",nvhd.file_num);
+printf("\n * Total files: %i\n",nvhd.file_num);
 }
   
 //**********************************************
-//* Вывод списка ячеек nvram
+//* Print the list of nvram cells
 //**********************************************
 void print_itemlist() {
   
 int i;
 uint32_t badflag=0;
-printf("\n\n --- Каталог ячеек ----\n");
-printf("\n NVID   FID  позиция   размер  приоритет  имя\n-----------------------------------------------");
+printf("\n\n --- Cell directory ----\n");
+printf("\n NVID   FID  position  size    priority   name\n-----------------------------------------------");
 
 for (i=0;i<nvhd.item_count;i++) {
    printf("\n %-5i  %2i   %08x  %4i    %x   %s",
@@ -206,17 +206,17 @@ for (i=0;i<nvhd.item_count;i++) {
 
 
   if ((crcmode ==2) && !verify_item_crc(itemlist[i].id)) {
-    printf("\n ! ** Ошибка CRC ячейки.\n");
+    printf("\n ! ** Cell CRC error.\n");
     badflag++;
   }   
 }
-printf("\n\n * Всего ячеек: %i\n",nvhd.item_count);
-if ((crcmode == 2) && (badflag != 0)) printf(" ! Ячеек с ошибкой CRC: %i\n",badflag);
+printf("\n\n * Total cells: %i\n",nvhd.item_count);
+if ((crcmode == 2) && (badflag != 0)) printf(" ! Cells with CRC errors: %i\n",badflag);
     
 }
 
 //**********************************************
-//* Извлечение компонентных файлов
+//* Extract component files
 //**********************************************
 void extract_files() {
 
@@ -232,7 +232,7 @@ _mkdir("component");
 #endif
 for(i=0;i<nvhd.file_num;i++) {
  fseek(nvf,flist[i].offset,SEEK_SET);
- printf("\n Извлечение файла %s",flist[i].name);
+ printf("\n Extracting file %s",flist[i].name);
  sprintf(filename,"component/%s",flist[i].name);
  out=fopen(filename,"wb");
  buf=malloc(flist[i].size);
@@ -245,7 +245,7 @@ printf("\n");
 }
 
 //**********************************************
-//* Исвлечение ячеек по номеру компоненты
+//* Extract cells by component number
 //**********************************************
 void extract_comp_items(int32_t fn) {
 
@@ -255,11 +255,11 @@ int i,fidx;
 
 fidx=fileidx(fn);
 if (fidx == -1) {
-  printf("\n Компоненты %i не существует\n",fn);
+  printf("\n Component %i does not exist\n",fn);
   return;
 }
 
-printf("\n Извлечение ячеек компоненты %i (%s)\n\n",fn,flist[fidx].name);
+printf("\n Extracting cells of component %i (%s)\n\n",fn,flist[fidx].name);
 sprintf(dirname,"COMP%i/",fn);
 #ifndef WIN32
 mkdir(dirname,0777);
@@ -269,7 +269,7 @@ _mkdir(dirname);
 
 for(i=0;i<nvhd.item_count;i++) {
   if (itemlist[i].file_id != fn) continue;
-  printf("\r Ячейка %i",itemlist[i].id);
+  printf("\r Cell %i",itemlist[i].id);
   item_to_file(itemlist[i].id,dirname);
 }  
 printf("\n\n");
@@ -277,7 +277,7 @@ printf("\n\n");
 }
 
 //**********************************************
-//* Дамп ячейки nvram
+//* Dump an nvram cell
 //**********************************************
 void dump_item(uint32_t item) {
 
@@ -289,7 +289,7 @@ int32_t fn;
 
 idx=itemidx(item);
 if (idx == -1) {
-    printf("\n - Ячейка %i не найдена\n",item);
+    printf("\n - Cell %i not found\n",item);
     return;
 }
 
@@ -299,25 +299,25 @@ len=itemlist[idx].len;
 fn=itemlist[idx].file_id;
 fidx=fileidx(fn);
 
-printf("\n -- Ячейка # %i: %i байт -- Компонент %i (%s) -- ",item,len,fn,flist[fidx].name);
+printf("\n -- Cell # %i: %i bytes -- Component %i (%s) -- ",item,len,fn,flist[fidx].name);
 desc=find_desc(item);
-if (strlen(desc) != 0) printf(" Имя: %s --",desc);
+if (strlen(desc) != 0) printf(" Name: %s --",desc);
 printf("-----\n");
 fdump(buf,len,0,stdout);
-if ((crcmode == 2) && !verify_item_crc(item)) printf("\n ! Ошибка CRC ячейки");
+if ((crcmode == 2) && !verify_item_crc(item)) printf("\n ! Cell CRC error");
 printf("\n");
 }
 
 
 //**********************************************
-//* Загрузка ячейки в буфер
+//* Load a cell into a buffer
 //**********************************************
 int load_item(int item, char* buf) {
   
 int idx;
 
 idx=itemidx(item);
-if (idx == -1) return -1; // не найдена
+if (idx == -1) return -1; // not found
 fseek(nvf,itemoff_idx(idx),SEEK_SET);
 fread(buf,itemlist[idx].len,1,nvf);
 return itemlist[idx].len;
@@ -326,7 +326,7 @@ return itemlist[idx].len;
 
 
 //**********************************************
-//* Запись ячейки из буфера
+//* Write a cell from a buffer
 //**********************************************
 int save_item(int item, char* buf) {
   
@@ -334,22 +334,22 @@ int idx;
 int res;
 
 idx=itemidx(item);
-if (idx == -1) return 0; // не найдена
+if (idx == -1) return 0; // not found
 
 fseek(nvf,itemoff_idx(idx),SEEK_SET);
 res=fwrite(buf,itemlist[idx].len,1,nvf);
 if (res != 1) {
-    printf("\nОшибка записи ячейки %i",item);
+    printf("\nError writing cell %i",item);
     perror("");
     return 0;
 }    
-restore_item_crc(item); // восстанавливаем CRC ячейки
+restore_item_crc(item); // restore the cell CRC
 return 1; // ok
 }
 
 
 //**********************************************
-//* Извлечение одной ячейки в файл
+//* Extract a single cell to a file
 //**********************************************
 void item_to_file(int item, char* prefix) {
   
@@ -361,17 +361,17 @@ int len;
 sprintf(filename,"%s%05i.nvm",prefix,item);
 len=load_item(item,buf);
 if (len == -1) {
-  printf(" -  не найдена\n");
+  printf(" -  not found\n");
   exit(1);
 }  
 out=fopen(filename,"wb");
 fwrite(buf,1,len,out);
 fclose(out);
-if ((crcmode == 2) && !verify_item_crc(item)) printf(" - ошибка CRC\n");
+if ((crcmode == 2) && !verify_item_crc(item)) printf(" - CRC error\n");
 }
 
 //**********************************************
-//* Извлечение всех ячеек в файл
+//* Extract all cells to files
 //**********************************************
 void extract_all_item() {
 
@@ -384,14 +384,14 @@ _mkdir("item");
 #endif
 printf("\n");
 for(i=0;i<nvhd.item_count;i++) {
-  printf("\r Ячейка %i длина %i",itemlist[i].id,itemlist[i].len);
+  printf("\r Cell %i length %i",itemlist[i].id,itemlist[i].len);
   item_to_file(itemlist[i].id,"item/");
 }  
 printf("\n\n");
 }
 
 //**********************************************
-//* Импорт всех ячеек из указанного каталога
+//* Import all cells from the given directory
 //**********************************************
 void mass_import(char* dir) {
   
@@ -402,26 +402,26 @@ FILE* in;
 char ibuf[max_item_len];
 int idx;
 
-printf("\n Импорт ячеек:\n\n");
+printf("\n Importing cells:\n\n");
 for (i=0;i<65536;i++) {
   sprintf(filename,"%s/%05i.nvm",dir,i);
   in=fopen(filename,"rb");
-  if (in == 0) continue; // такого файла у нас нет
-  // грузим файл в буфер и заодно определяем размер его
+  if (in == 0) continue; // we have no such file
+  // load the file into a buffer and determine its size
   fsize=fread(ibuf,1,10000,in);
   fclose(in);
-  // проверяем параметры ячейки в образе
+  // check the cell parameters in the image
   idx=itemidx(i);
   if (idx == -1) {
-    printf("\r Ячейка %i не найдена в образе nvram\n",i);
+    printf("\r Cell %i not found in the nvram image\n",i);
     continue;
   }  
   if (itemlist[idx].len != fsize) {  
-    printf("\r Ячейка %i: размер ячейки (%i) не соответствует размеру файла (%i)\n",i,itemlist[idx].len,fsize);
+    printf("\r Cell %i: cell size (%i) does not match the file size (%i)\n",i,itemlist[idx].len,fsize);
     continue;
   }  
-  // импорт ячейки  
-  printf("\r Ячейка %i: ",i);
+  // import the cell  
+  printf("\r Cell %i: ",i);
   fseek(nvf,itemoff_idx(idx),SEEK_SET);
   fwrite(ibuf,itemlist[idx].len,1,nvf);
   restore_item_crc(i);
@@ -431,7 +431,7 @@ for (i=0;i<65536;i++) {
   
   
 //**********************************************
-//* Поск оем и симлок - кодов
+//* Brute-force OEM and simlock codes
 //*  1 - oem
 //*  2 - simlock
 //**********************************************
@@ -447,7 +447,7 @@ uint8_t hash1[32],hash2[32];
 
 if (flag == 2) item=50503;
 if (itemlen(item) != 128) {
-  printf("\n - Ячейка %i не найдена или повреждена\n",item);
+  printf("\n - Cell %i not found or corrupted\n",item);
   return;
 }
 load_item(item,buf);
@@ -457,30 +457,30 @@ memcpy(hash2,buf+64,32);
 printf("\n");
 for(code=0;code<99999999;code++) {
   if  (code % 1000000 == 0) {
-    printf("\r* Поиск %s-кода: %i%%... ",(flag == 1)?"OEM":"Simlock",code/1000000); 
+    printf("\r* Searching for the %s code: %i%%... ",(flag == 1)?"OEM":"Simlock",code/1000000); 
     fflush(stdout);
   }  
-  // хеш нашего кода
+  // hash of our code
   SHA256Init(&ctx);
   sprintf(scode,"%08i",code);
   SHA256Update(&ctx,scode,8);
   SHA256Final(scode,&ctx);
-  // хеш суммы  
+  // hash of the sum  
   SHA256Init(&ctx);
   SHA256Update(&ctx,scode,32);
   SHA256Update(&ctx,hash2,32);  
   SHA256Final(scode,&ctx);
-  // сравниваем хеш с лежащим в nvram
+  // compare the hash with the one stored in nvram
   if (memcmp(scode,hash1,32) == 0) {
-    printf("\r Найден %s-код: %08i\n",(flag == 1)?"OEM":"Simlock",code);
+    printf("\r Found %s code: %08i\n",(flag == 1)?"OEM":"Simlock",code);
     return;
   }
 }  
-printf("\n%s-код не найден\n",(flag == 1)?"OEM":"Simlock");
+printf("\n%s code not found\n",(flag == 1)?"OEM":"Simlock");
 }
 
 //************************************************
-//* Запись нового IMEI
+//* Write a new IMEI
 //************************************************
 void write_imei(char* imei) {
 unsigned char binimei[16];
@@ -489,7 +489,7 @@ char cbuf[7];
 int csum;
 
 if (strlen(imei) != 15) {
-  printf("\n Неправильная длина IMEI");
+  printf("\n Invalid IMEI length");
   return;
 }
 
@@ -498,11 +498,11 @@ for (i=0;i<15;i++) {
     binimei[i] = imei[i]-'0'; 
     continue;
   }  
-  printf("\n Неправильный символ в строке IMEI - %c\n",imei[i]);
+  printf("\n Invalid character in the IMEI string - %c\n",imei[i]);
   return;
 }
 binimei[15]=0;
-// Проверяем контрольную сумму IMEI
+// Check the IMEI checksum
 j=0;
 for (i=1;i<14;i+=2) cbuf[j++]=binimei[i]*2;
 csum=0;
@@ -515,37 +515,37 @@ for (i=0;i<13;i+=2) csum += binimei[i];
 if ((((int)csum/10)*10) == csum) csum=0;
 else csum=( (int)csum/10 + 1)*10 - csum;
 if (binimei[14] != csum) {
-  printf("\n IMEI имеет неправильную контрольную сумму !\n Правильный IMEI: ");
+  printf("\n IMEI has an incorrect checksum !\n Correct IMEI: ");
   for (i=0;i<14;i++) printf("%1i",binimei[i]);
   printf("%1i",csum);
   binimei[14]=csum;
-  printf("\n IMEI скорректирован");
+  printf("\n IMEI corrected");
 }  
 
-if (save_item(0,binimei)) printf("\n IMEI успешно записан\n");
-else printf("\n Ошибка поиска ячейки 0");
+if (save_item(0,binimei)) printf("\n IMEI written successfully\n");
+else printf("\n Error finding cell 0");
   
 }
   
 //************************************************
-//* Запись нового серийника
+//* Write a new serial number
 //************************************************
 void  write_serial(char* serial) {
 
 //char* sptr;
 
-// заменяем нули на 0xff
+// replace zeros with 0xff
 //sptr=strchr(serial,0);
 //if (sptr != 0) *sptr=0xff;
 
-if (save_item(6,serial)) printf("\n Серийный номер успешно записан\n");
-else printf("\n Ошибка поиска ячейки 6");
+if (save_item(6,serial)) printf("\n Serial number written successfully\n");
+else printf("\n Error finding cell 6");
   
 }
 
 
 //************************************************
-//*  Печать идентификаторов и настроек
+//*  Print identifiers and settings
 //************************************************
 void print_data() {
 
@@ -553,10 +553,10 @@ char buf[2560];
 char* bptr;
 int i,badflag=0;
 
-// CRC управяющей структуры
+// CRC of the control structure
 uint32_t crc_ctrl=0;
 
-// NV 53525 - информации о продукте
+// NV 53525 - product information
 struct {
      uint32_t index;          // +00 Hardware version number (large version number 1 + large version number 2), distinguish between different products * /
      uint32_t hwIdSub;        // +04 hardware sub-version number, distinguish between different versions of the product * /
@@ -567,14 +567,14 @@ struct {
      uint8_t productId [32];  // +88 External Product Name * /
  } prodinfo;
 
-// информация о wifi
-int wicount=0;       // число wifi-записей
-// char wissid[36][4];  // имена сетей
-// char wikey[68][4];   // ключи
-char wissid[5][36];  // имена сетей
-char wikey[5][68];   // ключи
+// wifi information
+int wicount=0;       // number of wifi records
+// char wissid[36][4];  // network names
+// char wikey[68][4];   // keys
+char wissid[5][36];  // network names
+char wikey[5][68];   // keys
 
-// вывод информации о продукте
+// print product information
 i=load_item(53525,(char*)&prodinfo);
 if ((i == sizeof(prodinfo))&&(prodinfo.index != 0)) {
   printf("\n Product Code: %i %i",prodinfo.index,prodinfo.hwIdSub);
@@ -584,14 +584,14 @@ if ((i == sizeof(prodinfo))&&(prodinfo.index != 0)) {
   printf("\n Product ID  : %s\n",prodinfo.productId);
 }  
 
-// вывод IMEI
+// print IMEI
 load_item(0,buf);
 printf("\n IMEI        : ");
 for (i=0;i<15;i++) printf("%c",buf[i]+'0');
-// вывод серийника
+// print serial number
 load_item(6,buf);
 printf("\n Serial      : %16.16s",buf);
-// IP-адрес:
+// IP address:
 load_item(44,buf);
 printf("\n IPaddr      : %s",buf);
 
@@ -599,7 +599,7 @@ printf("\n IPaddr      : %s",buf);
 load_item(50014,buf);
 if (buf[0] != 0) printf("\n Ethernet MAC: %s",buf);
 
-// вывод wifi-параметров
+// print wifi parameters
 #ifndef WIN32
 bzero(buf,256);
 bzero(wissid,36*4);
@@ -626,20 +626,20 @@ if (buf[0] != 0) {
       strncpy(wikey[i],buf+462+i*65,65);
    }
   
-  printf("\n\n *** Параметры Wifi ***\n\n #  SSID                             KEY\n\
+  printf("\n\n *** Wifi parameters ***\n\n #  SSID                             KEY\n\
 ----------------------------------------------------------------------------------\n");
   for(i=0;i<wicount;i++) printf("\n %1i  %-32.32s %-32.32s",i,(char*)&wissid[i],(char*)&wikey[i]);
 
 }
 
-// Проверяем crc
+// Check the crc
 printf("\n");
-// Выделяем CRC заголовка
+// Extract the header CRC
 if (crcmode == 2) {
   if ((nvhd.ctrl_size-nvhd.item_offset-nvhd.item_size) != 4) 
-                       printf("\n CTRL CRC   : отсутствует поле CRC в заголовке - формат файла неверен"); 
+                       printf("\n CTRL CRC   : no CRC field in the header - invalid file format"); 
   else {
-   // выделяем CRC управяющей структуры
+   // extract the CRC of the control structure
    fseek(nvf,nvhd.ctrl_size-4,SEEK_SET);
    fread(&crc_ctrl,4,1,nvf);
    if (crc_ctrl == calc_ctrl_crc())
@@ -648,12 +648,12 @@ if (crcmode == 2) {
      printf("\n CTRL CRC    : Error!");
   } 
 }    
-else printf("\n CTRL CRC    : Отсутствует");
+else printf("\n CTRL CRC    : Absent");
 
-// Проверяем CRC области данных
+// Check the data-area CRC
 switch (crcmode) {
   case 0:
-    printf("\n DATA CRC    : Отсутствует");
+    printf("\n DATA CRC    : Absent");
     break;
     
   case 1:
@@ -666,12 +666,12 @@ switch (crcmode) {
     for (i=0;i<nvhd.item_count;i++) {
      if ((crcmode ==2) && !verify_item_crc(itemlist[i].id))  badflag++;
     }   
-    if (badflag != 0) printf("\n DATA CRC    : Ячеек с ошибкой CRC: %i",badflag);
+    if (badflag != 0) printf("\n DATA CRC    : Cells with CRC errors: %i",badflag);
     else printf("\n DATA CRC    : OK");
     break;
     
   default:
-    printf("\n DATA CRC    : Неподдерживаемый тип");
+    printf("\n DATA CRC    : Unsupported type");
   
 }
 

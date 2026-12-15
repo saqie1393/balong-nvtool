@@ -1,5 +1,5 @@
 // 
-//  Расчет и проверка CRC-массива, защищающего образ NVRAM
+//  Compute and verify the CRC array that protects the NVRAM image
 // 
 #include <stdio.h>
 #include <stdint.h>
@@ -10,16 +10,16 @@
 #include "nvio.h"
 #include "nvid.h"
 
-// Смещение до поля CRC в файле
+// Offset to the CRC field in the file
 extern uint32_t crcoff;
 
-// тип CRC, используемый в файле
-// 0 - нет crc
-// 1 - первый тип CRC, для V7R11, с массивом контрольных сумм
-// 2 - второй тип CRC, для V7R22, с индивидуальной КС
+// CRC type used in the file
+// 0 - no crc
+// 1 - first CRC type, for V7R11, with a checksum array
+// 2 - second CRC type, for V7R22, with per-cell checksums
 int32_t crcmode;
 
-// таблица констант CRC-32
+// CRC-32 constant table
 
 uint32_t crctab[256] = {
 0x00000000,0x4C11DB7, 0x09823B6E,0x0D4326D9,0x130476DC,0x17C56B6B,0x1A864DB2,0x1E475005,
@@ -57,7 +57,7 @@ uint32_t crctab[256] = {
 };
 
 //***************************************************
-//* Вычисление CRC-32 массива
+//* Compute the CRC-32 of a buffer
 //***************************************************
 uint32_t calc_crc32(char* buf, uint32_t len) {
   
@@ -68,7 +68,7 @@ for(i=0;i<len;i++) {
   crc=(((uint32_t)(buf[i]&0xff)) | (crc<<8)) ^ crctab[crc>>24];
 }
 
-// добавляем 4 нуля поля КС
+// append 4 zero bytes for the checksum field
 for(i=0;i<4;i++) {
   crc=crctab[crc>>24] ^ (crc<<8);
 }
@@ -76,60 +76,60 @@ return crc;
 }
 
 //***************************************************
-//* Определение размер массива КС
+//* Determine the size of the checksum array
 //***************************************************
 uint32_t calc_crcsize() {
 
 uint32_t filesize;
   
-// определяем размер NV-файла
+// determine the NV file size
 fseek(nvf,0,SEEK_END);
 filesize=ftell(nvf);
 // printf("\n fsize=%i crcoff=%i",filesize,crcoff);
 if (filesize == crcoff) return 0;
-// размер массива КС
+// checksum array size
 return filesize-crcoff-(crcmode == 1 ? 4 : 8);
 } 
   
 //***************************************************
-//* Проверка CRC-массива
+//* Verify the CRC array
 //***************************************************
 int test_crc() {
   
 uint32_t crcsize;
 uint32_t* csblock;
-uint8_t buf[4096]; // буфер для одного блока данных
+uint8_t buf[4096]; // buffer for one data block
 uint32_t crc;
 uint32_t blocksize=4096;
 uint32_t blknum;
 uint32_t i;
 int res=0;
 
-// проверяем флаг наличия CRC
+// check the CRC-present flag
 if (nvhd.crcflag == 0) return 0;
-if (nvhd.crcflag == 8) return -2; // V7R22 пока не поддерживается
+if (nvhd.crcflag == 8) return -2; // V7R22 not supported yet
 crcsize=calc_crcsize();
 if (crcsize == 0) return 0;
-// выделяем место под CRC-блок
+// allocate space for the CRC block
 csblock=malloc(crcsize);
-// читаем массив CRC из файла
+// read the CRC array from the file
 fseek(nvf,crcoff+4,SEEK_SET);
 fread(csblock,crcsize,1,nvf);
 
-// Число проверяемых блоков по 4096 байт
+// Number of 4096-byte blocks to check
 blknum=crcsize>>2;
-// переезжаем на начало области данных
+// seek to the start of the data area
 fseek(nvf,nvhd.ctrl_size,SEEK_SET);
 
-// Вычисляем CRC блоков и проверяем ее
+// Compute and verify the block CRCs
 for (i=0;i<blknum;i++) {
-  // коррекция размера последнего блока
+  // adjust the size of the last block
   if ((crcoff-ftell(nvf)) < 4096) blocksize=crcoff-ftell(nvf);
-  // читаем блок
+  // read the block
   fread(buf,blocksize,1,nvf);
   crc=calc_crc32(buf,blocksize);
   if (crc != csblock[i]) {
-//      printf("\n Блок %i: Ошибка CRC",i);
+//      printf("\n Block %i: CRC error",i);
      res=-1;
   }   
 }
@@ -139,45 +139,45 @@ return res;
 
 
 //***************************************************
-//* Вычисление CRC-массива
+//* Compute the CRC array
 //***************************************************
 void recalc_crc() {
   
 uint32_t crcsize;
 uint32_t* csblock;
 uint32_t* oldcsblock;
-uint8_t buf[4096]; // буфер для одного блока данных
+uint8_t buf[4096]; // buffer for one data block
 uint32_t blocksize=4096;
 uint32_t i;
 
-// проверяем флаг наличия CRC
-if (crcmode != 1 && crcmode != 3) return; // только для блочной CRC
+// check the CRC-present flag
+if (crcmode != 1 && crcmode != 3) return; // block CRC only
 
 crcsize=calc_crcsize();
 
-// выделяем место под CRC-блок
+// allocate space for the CRC block
 csblock=malloc(crcsize);
 oldcsblock=malloc(crcsize);
 
-// читаем массив старых КС
+// read the old checksum array
 fseek(nvf,crcoff+4,SEEK_SET);
 fread(oldcsblock,crcsize,1,nvf);
 
-// переезжаем на начало области данных
+// seek to the start of the data area
 fseek(nvf,nvhd.ctrl_size,SEEK_SET);
 
-// Вычисляем CRC блоков и проверяем ее
+// Compute and verify the block CRCs
 for (i=0;i<(crcsize>>2);i++) {
-  // коррекция размера последнего блока
+  // adjust the size of the last block
   if ((crcoff-ftell(nvf)) < 4096) blocksize=crcoff-ftell(nvf);
-  // читаем блок
+  // read the block
   fread(buf,blocksize,1,nvf);
   csblock[i]=calc_crc32(buf,blocksize);
 }
-// пишем массив CRC в файл
+// write the CRC array to the file
 if (memcmp(oldcsblock, csblock, crcsize) != 0) {
   if (fseek(nvf,crcoff+4,SEEK_SET) != 0) 
-    printf("\n ! Ошибка позиционирования к массиву CRC");
+    printf("\n ! Error seeking to the CRC array");
   else
     fwrite(csblock,crcsize,1,nvf);
 }
@@ -187,7 +187,7 @@ free(oldcsblock);
 }  
 
 //****************************************************
-//* Вычисление CRC управляющих структур
+//* Compute the CRC of the control structures
 //****************************************************
 uint32_t calc_ctrl_crc() {
   
@@ -196,7 +196,7 @@ uint32_t crc;
 
 buf=malloc(nvhd.ctrl_size-4);
 if (buf == 0) {
-  printf("\n Ошибка выделения буфера управляющих структур");
+  printf("\n Error allocating the control-structure buffer");
   exit(1);
 }  
 fseek(nvf,0,SEEK_SET);
@@ -209,7 +209,7 @@ return crc;
 
 
 //**********************************************
-//* Загрузка CRC отдельных ячеек 
+//* Load the CRC of individual cells 
 //**********************************************
 uint32_t load_item_crc(int item) {
   
@@ -217,7 +217,7 @@ int idx;
 uint32_t crc;
 
 idx=itemidx(item);
-if (idx == -1) return 0; // не найдена
+if (idx == -1) return 0; // not found
 fseek(nvf,itemoff_idx(idx)+itemlen(item),SEEK_SET);
 fread(&crc,4,1,nvf);
 return crc;
@@ -225,7 +225,7 @@ return crc;
 
 
 //**********************************************
-//* Расчет CRC отдельных ячеек 
+//* Compute the CRC of individual cells 
 //**********************************************
 uint32_t calc_item_crc(int item) {
 
@@ -242,24 +242,24 @@ return crc;
 }
 
 //**********************************************
-//* Перерасчет CRC отдельных ячеек 
+//* Recompute the CRC of individual cells 
 //**********************************************
 void restore_item_crc(int item) {
   
 int idx;
 uint32_t crc;
 
-if (crcmode != 2) return; // только для типов 2
+if (crcmode != 2) return; // type 2 only
 crc=calc_item_crc(item);
 
 idx=itemidx(item);
-if (idx == -1) return; // не найдена
+if (idx == -1) return; // not found
 fseek(nvf,itemoff_idx(idx)+itemlen(item),SEEK_SET);
 fwrite(&crc,4,1,nvf);
 }
 
 //**********************************************
-//* Проверка CRC отдельных ячеек 
+//* Verify the CRC of individual cells 
 //**********************************************
 int verify_item_crc(int item) {
 

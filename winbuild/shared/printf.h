@@ -1,3 +1,4 @@
+#ifdef _MSC_VER
 static int printf(const char* format, ...)
 {
     static char ostr[2048];
@@ -11,3 +12,4 @@ static int printf(const char* format, ...)
     WideCharToMultiByte(CP_OEMCP, 0, wstr, -1, ostr, 2048, NULL, NULL);
     return printf_s("%s", ostr);
 }
+#endif

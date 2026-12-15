@@ -1,9 +1,9 @@
 extern FILE* nvf;
-// Хранилище заголовка файла
+// File header storage
 extern struct nvfile_header nvhd;
-// каталог файлов
+// file directory
 extern struct nv_file flist[];
-// каталог ячеек
+// cell directory
 extern struct nv_item* itemlist;
 
 void fdump(char buffer[],unsigned int len,unsigned int base, FILE* dump);
